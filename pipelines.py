@@ -3,6 +3,8 @@
 from wpipe import Pipeline
 from states.validate_dataset_step import validate_dataset_step
 
+VERSION = "0.3.2"
+
 
 def build_data_prep_pipeline(
     tracking_db: str = "/tmp/data_prep.db",

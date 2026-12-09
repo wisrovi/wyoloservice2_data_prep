@@ -9,7 +9,7 @@ class DatasetValidationInput(BaseModel):
 
     Attributes:
         dataset_path: Path to dataset YAML configuration or directory.
-        task_type: Vision task ('detect', 'segment', 'classify').
+        task_type: Vision task ('detect', 'segment', 'classify', 'pose', 'obb').
     """
 
     model_config = ConfigDict(arbitrary_types_allowed=True)

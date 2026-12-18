@@ -186,7 +186,7 @@ def run_corporate_eda(config: EdaConfig) -> Dict[str, Any]:
     task_type = metrics["task_type"]
     balance = metrics["balance"]
 
-    doc = create_corporate_document()
+    doc = create_corporate_document(template_docx_path=config.template_docx_path)
     kpis = [
         ("Total Imagenes", str(metrics["total_images"])),
         ("Clases", str(len(metrics["class_names"]))),
@@ -232,22 +232,32 @@ def run_corporate_eda(config: EdaConfig) -> Dict[str, Any]:
         )
         add_insight_box(doc, "Sintesis Ejecutiva", exec_text)
         tbl_titles.append("Tabla 1: Scorecard de Preparacion del Dataset")
+        sc_fb = f"Dictamen global '{readiness['verdict']}': {sum(1 for g in readiness['gates'] if g['status'] == 'OPTIMAL')}/{len(readiness['gates'])} compuertas optimas."
         add_styled_table(
             doc, ["Compuerta", "Estado", "Metrica", "Diagnostico"],
             [[g["gate"], g["status"], g["metric"], g["detail"]] for g in readiness["gates"]],
             tone_col=1,
+            insight=summarize_eda_with_llm(f"Resume en 1 frase tecnica el scorecard: {sc_fb}", sc_fb, config.ollama_url, config.ollama_model, config.enable_llm),
         )
         if delta_rows:
             tbl_titles.append("Tabla 1.1: Delta respecto a EDA Anterior")
-            add_styled_table(doc, ["Metrica", "Anterior", "Actual", "Delta"], delta_rows)
+            add_styled_table(
+                doc, ["Metrica", "Anterior", "Actual", "Delta"], delta_rows,
+                insight="Comparativa de evolucion respecto a la auditoria eda.json previa.",
+            )
 
         # Chapter 2
         toc_titles.append(i18n["ch2"])
         add_section_heading(doc, i18n["ch2"], level=1, page_break=True)
         tbl_titles.append("Tabla 2: Distribucion de Particiones")
+        sp_fb = (
+            f"Reparto actual: train={metrics['split_percentages']['train']:.1f}%, "
+            f"val={metrics['split_percentages']['val']:.1f}%, test={metrics['split_percentages']['test']:.1f}%."
+        )
         add_styled_table(
             doc, ["Particion", "Imagenes", "Porcentaje", "Volumen"],
             [[s.upper(), str(metrics["split_image_counts"][s]), f"{metrics['split_percentages'][s]:.1f}%", _human_bytes(metrics["split_bytes"][s])] for s in ("train", "val", "test")],
+            insight=summarize_eda_with_llm(f"Evalua el reparto de splits: {sp_fb}", sp_fb, config.ollama_url, config.ollama_model, config.enable_llm),
         )
         if p_cls:
             cap = "Figura 1: Distribucion de instancias por clase y particion"
@@ -264,6 +274,10 @@ def run_corporate_eda(config: EdaConfig) -> Dict[str, Any]:
         toc_titles.append(i18n["ch3"])
         add_section_heading(doc, i18n["ch3"], level=1, page_break=True)
         tbl_titles.append("Tabla 3: Metadatos EXIF, Color y Fugas")
+        ex_fb = (
+            f"EXIF rotadas={quality['exif_rotated_count']}, GPS={quality['exif_gps_count']}, "
+            f"no-RGB={quality['non_rgb_count']}, fugas SHA-1={quality['cross_split_leak_count']}, pHash={quality['near_duplicate_leak_count']}."
+        )
         add_styled_table(
             doc, ["Indicador", "Valor"],
             [
@@ -275,6 +289,7 @@ def run_corporate_eda(config: EdaConfig) -> Dict[str, Any]:
                 ["Imagenes no-RGB (RGBA/Grayscale/CMYK)", str(quality["non_rgb_count"])],
                 ["Dataset Fingerprint (SHA-256)", f"{quality['dataset_fingerprint'][:24]}..."],
             ],
+            insight=summarize_eda_with_llm(f"Resume hallazgos de integridad y privacidad: {ex_fb}", ex_fb, config.ollama_url, config.ollama_model, config.enable_llm),
         )
         if p_qual:
             cap = "Figura 2: Auditoria de integridad y fugas (SHA-1 + pHash)"
@@ -334,9 +349,17 @@ def run_corporate_eda(config: EdaConfig) -> Dict[str, Any]:
         toc_titles.append(i18n["ch6"])
         add_section_heading(doc, i18n["ch6"], level=1, page_break=True)
         tbl_titles.append("Tabla 5: Top-5 Acciones de Remediacion Pre-Entrenamiento")
-        add_styled_table(doc, ["Prioridad", "Accion Recomendada", "Justificacion"], [[r["priority"], r["action"], r["rationale"]] for r in remediation])
+        add_styled_table(
+            doc, ["Prioridad", "Accion Recomendada", "Justificacion"],
+            [[r["priority"], r["action"], r["rationale"]] for r in remediation],
+            insight=f"Se identificaron {len(remediation)} acciones priorizadas antes de iniciar entrenamiento GPU.",
+        )
         tbl_titles.append("Tabla 6: Hiperparametros Sugeridos (eda_suggested_config.yaml)")
-        add_styled_table(doc, ["Parametro", "Valor Sugerido", "Criterio"], [[r["param"], r["value"], r["why"]] for r in hp_rows])
+        add_styled_table(
+            doc, ["Parametro", "Valor Sugerido", "Criterio"],
+            [[r["param"], r["value"], r["why"]] for r in hp_rows],
+            insight="Configuracion inicial recomendada derivada de la escala COCO, bordes y equilibrio de clases.",
+        )
         tbl_titles.append("Tabla 6.1: Estimacion de VRAM y Tiempo por Epoca")
         add_styled_table(
             doc, ["Perfil Hardware", "VRAM Est. (GB)", "Tiempo Est. / Epoca (s)"],
@@ -345,6 +368,7 @@ def run_corporate_eda(config: EdaConfig) -> Dict[str, Any]:
                 ["NVIDIA RTX 3090 (24GB)", str(compute_est["estimated_vram_gb"]), str(compute_est["epoch_sec_rtx3090"])],
                 ["NVIDIA A100 (80GB)", str(compute_est["estimated_vram_gb"]), str(compute_est["epoch_sec_a100"])],
             ],
+            insight=f"Estimacion calculada para imgsz={compute_est['imgsz']} y batch={compute_est['batch']}.",
         )
         if p_aug:
             cap = "Figura 6.1: Vista previa de aumentacion sugerida"

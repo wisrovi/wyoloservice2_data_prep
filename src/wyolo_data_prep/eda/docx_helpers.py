@@ -29,8 +29,15 @@ TONE_COLORS = {
 }
 
 
-def create_corporate_document() -> Document:
-    """Initialize an A4 Word document with NeuralForge AI corporate margins and typography."""
+def create_corporate_document(template_docx_path: Optional[str] = None) -> Document:
+    """Initialize an A4 Word document, preserving corporate template backgrounds when provided."""
+    if template_docx_path and os.path.isfile(template_docx_path):
+        doc = Document(template_docx_path)
+        body = doc._body._body
+        for child in list(body):
+            if not child.tag.endswith("}sectPr"):
+                body.remove(child)
+        return doc
     doc = Document()
     for section in doc.sections:
         section.page_width, section.page_height = Cm(21.0), Cm(29.7)
@@ -69,6 +76,7 @@ def add_styled_table(
     rows: List[List[str]],
     *,
     tone_col: Optional[int] = None,
+    insight: str = "",
 ) -> Any:
     """Insert a corporate table with repeating Navy header and alternating Ice rows."""
     if not headers:
@@ -106,6 +114,8 @@ def add_styled_table(
             run.font.name = "Calibri"
             run.font.size = Pt(8.8)
     doc.add_paragraph("")
+    if insight:
+        add_insight_box(doc, "Analisis de Tabla (Ollama / IA)", insight)
     return table
 
 
@@ -160,7 +170,7 @@ def add_cover_page(
     r3.font.name, r3.font.size = "Calibri", Pt(9.5)
     r3.font.color.rgb = RGBColor(0xCB, 0xD5, 0xE1)
 
-    if cover_image_path and os.path.isfile(cover_image_path):
+    if cover_image_path and os.path.isfile(cover_image_path) and not doc.sections[0].first_page_header.paragraphs[0].runs:
         pic_p = doc.add_paragraph()
         pic_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         pic_p.add_run().add_picture(cover_image_path, height=Inches(3.2))
@@ -180,10 +190,11 @@ def add_cover_page(
 
 
 def add_insight_box(doc: Document, title: str, text: str) -> None:
-    """Render a clean shaded callout paragraph with Ollama/deterministic analysis."""
+    """Render a bordered, shaded callout paragraph with Ollama/deterministic analysis."""
     tbl = doc.add_table(rows=1, cols=1)
+    tbl.style = "Table Grid"
     cell = tbl.rows[0].cells[0]
-    shade_cell(cell, ICE_HEX)
+    shade_cell(cell, "F1F5F9")
     p = cell.paragraphs[0]
     rt = p.add_run(f"{title}: ")
     rt.font.name, rt.font.size, rt.bold = "Calibri", Pt(9.5), True

@@ -7,7 +7,7 @@
 
 # 🛠️ NeuralForgeAI Data Prep (`wyoloservice-data-prep`)
 
-[![Version](https://img.shields.io/badge/version-0.3.2-blue.svg)](https://github.com/wisrovi/wyoloservice2_data_prep)
+[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](https://github.com/wisrovi/wyoloservice2_data_prep)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-PolyForm-green.svg)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/wyoloservice-data-prep.svg)](https://pypi.org/project/wyoloservice-data-prep/)
@@ -21,7 +21,9 @@ A robust, enterprise-grade **CLI utility, WPipe pipeline, and Python library** d
 * **Python 3.10+**: Core runtime for CLI entrypoints and library modules.
 * **WPipe & Pydantic**: Declarative step orchestration (`pipelines.py`, `states/`) and typed Data Transfer Objects (`dto/`).
 * **PyYAML**: Parsing and structural verification of Ultralytics `dataset.yaml` manifests (including `path:` root resolution).
-* **Pillow (PIL), OpenCV & Albumentations**: Deterministic image augmentation (`augment_dataset` horizontal flip + photometric brightness adjustment preserving YOLO `.txt` annotations).
+* **Pillow (PIL), NumPy, Matplotlib, OpenCV & Albumentations**: Deterministic image augmentation (`augment_dataset`), visual descriptors (luminance, contrast, Laplacian sharpness, PCA/t-SNE), and corporate PNG chart rendering.
+* **python-docx & LibreOffice Headless**: Corporate Word (`eda.docx`), PDF (`eda.pdf` with two-pass TOC/LOF/LOT pagination), HTML (`eda.html`), and JSON (`eda.json`) EDA report generation.
+* **Ollama (`moondream` VLM/LLM)**: Air-gapped chart interpretation and executive synthesis with deterministic metric-based fallbacks.
 * **Requests**: Slack incoming webhook notification client (`SlackNotifier`).
 * **Pytest & Pytest-Cov**: Containerized unit test and multi-module coverage verification inside Docker.
 
@@ -213,6 +215,9 @@ All unit tests and coverage checks run inside an isolated `python:3.10-slim` Doc
 ---
 
 ## Changelog
+- **v0.6.0 (2026-12-18)**: Added 16-D spectral/FFT visual descriptors, Mahalanobis `ood_outliers`, `shortcut_bias`, segment/pose validation, foreground ratio, extreme aspect anchors, `hardest_samples`, EXIF GPS/camera privacy checks, SHA-256 `dataset_fingerprint`, DVC detection, GPU VRAM/epoch estimator, `clean_dataset.py`, `aug_preview.png`, `eda_appendix.tex`, and interactive offline `eda.html`.
+- **v0.5.0 (2026-12-18)**: Added parallel `ThreadPoolExecutor` scanning, 64-bit `dHash` perceptual leakage detection, EXIF/color checks, COCO scale & object density charts, Ground Truth mosaic overlays, sharpness extremes, quantitative train-vs-val `domain_shift`, `eda_suggested_config.yaml`, Top-5 remediation checklist, bilingual `es`/`en` (`--lang`), offline QR traceability, and prior `eda.json` delta comparison.
+- **v0.4.0 (2026-12-18)**: Added corporate EDA engine (`src/wyolo_data_prep/eda/`) producing `eda.docx`, `eda.pdf`, `eda.html`, and `eda.json` with executive readiness scorecard, Shannon entropy balance, SHA-1 cross-split leakage detection, 8x8 bounding-box spatial heatmaps, PCA/t-SNE visual projections, Matplotlib corporate charts, Ollama (`moondream`) VLM/LLM insights with deterministic fallbacks, WPipe `generate_corporate_eda_step`, and CLI `--eda` / `--report-dir` / `--no-llm` flags.
 - **v0.3.2 (2026-12-02)**: Added `valid/` split support alongside `val/` for classification datasets, resolved YAML `path:` root prefixes and verified `val` split existence on disk, enabled `pose` and `obb` vision tasks in `main.py` and `validator.py`, implemented deterministic horizontal-flip and brightness image augmentation preserving YOLO `.txt` annotations in `augment_dataset()`, and expanded Docker coverage across `src`, `states`, `dto`, `pipelines.py`, and `main.py`.
 - **v0.3.1**: Bumped version due to License update to PolyForm Noncommercial and Dual Licensing model.
 

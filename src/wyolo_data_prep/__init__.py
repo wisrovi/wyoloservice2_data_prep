@@ -7,6 +7,6 @@ from .augmenter import augment_dataset
 from .notifier import SlackNotifier
 from .validator import check_yolo_dataset
 
-__version__ = "0.3.2"
+__version__ = "0.6.0"
 
 __all__ = ["__version__", "check_yolo_dataset", "augment_dataset", "SlackNotifier"]

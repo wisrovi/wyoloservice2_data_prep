@@ -7,12 +7,23 @@
 
 # 🛠️ NeuralForgeAI Data Prep (`wyoloservice-data-prep`)
 
-[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](https://github.com/wisrovi/wyoloservice2_data_prep)
+[![Version](https://img.shields.io/badge/version-0.3.2-blue.svg)](https://github.com/wisrovi/wyoloservice2_data_prep)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-PolyForm-green.svg)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/wyoloservice-data-prep.svg)](https://pypi.org/project/wyoloservice-data-prep/)
 
-A robust, enterprise-grade **CLI utility and Python library** dedicated to validating YOLO datasets and dispatching real-time notifications across the NeuralForgeAI ecosystem. Built by William Rodriguez (Wisrovi), this library acts as the foundational data gatekeeper before massive GPU compute resources are allocated for hyperparameter sweeps.
+A robust, enterprise-grade **CLI utility, WPipe pipeline, and Python library** dedicated to validating YOLO datasets, generating deterministic image augmentations, and dispatching real-time notifications across the NeuralForgeAI ecosystem. Built by William Rodriguez (Wisrovi), this library acts as the foundational data gatekeeper before massive GPU compute resources are allocated for hyperparameter sweeps.
+
+---
+
+## 🛠️ Key Technologies and Libraries
+
+* **Python 3.10+**: Core runtime for CLI entrypoints and library modules.
+* **WPipe & Pydantic**: Declarative step orchestration (`pipelines.py`, `states/`) and typed Data Transfer Objects (`dto/`).
+* **PyYAML**: Parsing and structural verification of Ultralytics `dataset.yaml` manifests (including `path:` root resolution).
+* **Pillow (PIL), OpenCV & Albumentations**: Deterministic image augmentation (`augment_dataset` horizontal flip + photometric brightness adjustment preserving YOLO `.txt` annotations).
+* **Requests**: Slack incoming webhook notification client (`SlackNotifier`).
+* **Pytest & Pytest-Cov**: Containerized unit test and multi-module coverage verification inside Docker.
 
 ---
 
@@ -187,8 +198,23 @@ This project uses a **PolyForm Noncommercial License** model:
 If you use this project in academic research, you are required to cite this repository using the provided `CITATION.cff` and notify the author with a link to your publication.
 
 
+## 🧪 Running Unit Tests & Coverage (Docker)
+
+All unit tests and coverage checks run inside an isolated `python:3.10-slim` Docker container covering `src`, `states`, `dto`, `pipelines.py`, and `main.py`:
+
+```bash
+# Execute unit test suite in Docker
+./run_tests.sh
+
+# Measure code coverage across all modules in Docker
+./coverage.sh
+```
+
+---
+
 ## Changelog
-- Bumped version due to License update to PolyForm Noncommercial and Dual Licensing model.
+- **v0.3.2 (2026-12-02)**: Added `valid/` split support alongside `val/` for classification datasets, resolved YAML `path:` root prefixes and verified `val` split existence on disk, enabled `pose` and `obb` vision tasks in `main.py` and `validator.py`, implemented deterministic horizontal-flip and brightness image augmentation preserving YOLO `.txt` annotations in `augment_dataset()`, and expanded Docker coverage across `src`, `states`, `dto`, `pipelines.py`, and `main.py`.
+- **v0.3.1**: Bumped version due to License update to PolyForm Noncommercial and Dual Licensing model.
 
 ---
 

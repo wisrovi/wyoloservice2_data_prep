@@ -218,6 +218,10 @@ def add_cover_page(
             int(sec.page_width),
             int(sec.page_height),
         )
+        # Position executive banner cleanly below the centered corporate logo/title
+        spacer = doc.add_paragraph()
+        spacer.paragraph_format.space_before = Pt(310)
+        spacer.paragraph_format.space_after = Pt(0)
 
     banner = doc.add_table(rows=1, cols=1)
     cell = banner.rows[0].cells[0]
@@ -314,6 +318,9 @@ def apply_header_footer(doc: Document, dataset_name: str, bg_image_path: Optiona
             _apply_fullpage_header_background(sec.header, bg_image_path, int(sec.page_width), int(sec.page_height))
 
     ftr_p = sec.footer.paragraphs[0]
+    for child in list(ftr_p._p):
+        if not child.tag.endswith("}pPr"):
+            ftr_p._p.remove(child)
     ftr_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     fr = ftr_p.add_run("NeuralForge AI  |  https://neuralforge.wisrovi.dev/  |  Pag. ")
     fr.font.name, fr.font.size = "Calibri", Pt(8.0)
@@ -410,7 +417,18 @@ def populate_index_page_numbers(table: Any, items: List[str], pages_text: List[s
     updated = 0
     for idx, title in enumerate(items):
         needle = title[:32].lower()
-        found_page = next((i + 1 for i, txt in enumerate(pages_text) if needle in txt.lower()), None)
+        found_page = next(
+            (
+                i + 1
+                for i, txt in enumerate(pages_text)
+                if i >= 1
+                and "tabla de contenido" not in txt.lower()
+                and "lista de figuras" not in txt.lower()
+                and "lista de tablas" not in txt.lower()
+                and needle in txt.lower()
+            ),
+            None,
+        )
         if found_page is not None and idx + 1 < len(table.rows):
             cell = table.rows[idx + 1].cells[1]
             cell.paragraphs[0].text = str(found_page)

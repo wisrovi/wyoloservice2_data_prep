@@ -43,6 +43,7 @@ class EdaConfig(BaseModel):
     trace_url: str = Field(default="https://neuralforge.wisrovi.dev/", description="URL encoded in traceability QR")
     bg_image_path: Optional[str] = Field(default=None, description="Corporate header background path")
     cover_image_path: Optional[str] = Field(default=None, description="Corporate cover image path")
+    template_docx_path: Optional[str] = Field(default=None, description="Official corporate Word template path")
 
 
 class EdaStepInput(BaseModel):
@@ -57,3 +58,4 @@ class EdaStepInput(BaseModel):
     language: str = Field(default="es", description="Report language ('es' or 'en')")
     bg_image_path: Optional[str] = Field(default=None, description="Corporate header background path")
     cover_image_path: Optional[str] = Field(default=None, description="Corporate cover image path")
+    template_docx_path: Optional[str] = Field(default=None, description="Official corporate Word template path")

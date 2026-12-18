@@ -153,6 +153,51 @@ def add_kpi_cards(doc: Document, kpis: List[Tuple[str, str]]) -> None:
     doc.add_paragraph("")
 
 
+def _apply_fullpage_header_background(
+    header: Any,
+    image_path: str,
+    width_emu: int,
+    height_emu: int,
+) -> None:
+    """Attach an image as a full-page behind-text background in a Word header."""
+    if not image_path or not os.path.isfile(image_path):
+        return
+    p = header.paragraphs[0] if header.paragraphs else header.add_paragraph()
+    run = p.add_run()
+    run.add_picture(image_path)
+    drawing = run._r.find("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}drawing")
+    if drawing is None:
+        return
+    blip = drawing.find(".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip")
+    if blip is None:
+        return
+    r_id = blip.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed")
+    if not r_id:
+        return
+    anchor_xml = (
+        f'<wp:anchor {nsdecls("wp", "a", "pic", "r")} '
+        'allowOverlap="1" behindDoc="1" distB="0" distT="0" distL="0" distR="0" '
+        'hidden="0" layoutInCell="1" locked="0" relativeHeight="0" simplePos="0">'
+        '<wp:simplePos x="0" y="0"/>'
+        '<wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH>'
+        '<wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>'
+        f'<wp:extent cx="{width_emu}" cy="{height_emu}"/>'
+        '<wp:effectExtent b="0" l="0" r="0" t="0"/>'
+        '<wp:wrapNone/>'
+        '<wp:docPr id="99" name="corporate_bg"/>'
+        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+        '<pic:pic>'
+        '<pic:nvPicPr><pic:cNvPr id="0" name="corporate_bg"/><pic:cNvPicPr preferRelativeResize="0"/></pic:nvPicPr>'
+        f'<pic:blipFill><a:blip r:embed="{r_id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+        f'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{width_emu}" cy="{height_emu}"/></a:xfrm>'
+        '<a:prstGeom prst="rect"/><a:ln/></pic:spPr>'
+        '</pic:pic></a:graphicData></a:graphic></wp:anchor>'
+    )
+    for child in list(drawing):
+        drawing.remove(child)
+    drawing.append(parse_xml(anchor_xml))
+
+
 def add_cover_page(
     doc: Document,
     dataset_name: str,
@@ -163,7 +208,17 @@ def add_cover_page(
     kpis: List[Tuple[str, str]],
     cover_image_path: Optional[str] = None,
 ) -> None:
-    """Build an executive corporate cover page."""
+    """Build an executive corporate cover page with full-page background image."""
+    if cover_image_path and os.path.isfile(cover_image_path) and doc.sections:
+        sec = doc.sections[0]
+        sec.different_first_page_header_footer = True
+        _apply_fullpage_header_background(
+            sec.first_page_header,
+            cover_image_path,
+            int(sec.page_width),
+            int(sec.page_height),
+        )
+
     banner = doc.add_table(rows=1, cols=1)
     cell = banner.rows[0].cells[0]
     shade_cell(cell, NAVY_HEX)
@@ -179,11 +234,6 @@ def add_cover_page(
     r3 = p.add_run(f"Dominio: {task_type.upper()}   |   Fecha: {date_str}   |   Entorno: Air-Gapped")
     r3.font.name, r3.font.size = "Calibri", Pt(9.5)
     r3.font.color.rgb = RGBColor(0xCB, 0xD5, 0xE1)
-
-    if cover_image_path and os.path.isfile(cover_image_path) and not doc.sections[0].first_page_header.paragraphs[0].runs:
-        pic_p = doc.add_paragraph()
-        pic_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        pic_p.add_run().add_picture(cover_image_path, height=Inches(3.2))
 
     doc.add_paragraph("")
     add_kpi_cards(doc, kpis)
@@ -255,9 +305,13 @@ def apply_header_footer(doc: Document, dataset_name: str, bg_image_path: Optiona
     if bg_image_path and os.path.isfile(bg_image_path):
         with open(bg_image_path, "rb") as fh:
             img_bytes = fh.read()
+        swapped = False
         for rel in sec.header.part.rels.values():
             if "image" in rel.reltype:
                 rel.target_part._blob = img_bytes
+                swapped = True
+        if not swapped:
+            _apply_fullpage_header_background(sec.header, bg_image_path, int(sec.page_width), int(sec.page_height))
 
     ftr_p = sec.footer.paragraphs[0]
     ftr_p.alignment = WD_ALIGN_PARAGRAPH.CENTER

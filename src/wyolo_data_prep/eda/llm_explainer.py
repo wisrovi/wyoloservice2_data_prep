@@ -79,7 +79,7 @@ def describe_chart_with_vlm(
     if not encoded:
         return fallback_text
     result = _call_ollama(ollama_url, ollama_model, prompt, image_b64=encoded, num_predict=160)
-    return result if result else fallback_text
+    return f"{fallback_text} Observacion VLM: {result}".strip() if result else fallback_text
 
 
 def summarize_eda_with_llm(
@@ -93,4 +93,4 @@ def summarize_eda_with_llm(
     if not enable_llm:
         return fallback_text
     result = _call_ollama(ollama_url, ollama_model, prompt, image_b64=None, num_predict=240)
-    return result if result else fallback_text
+    return f"{fallback_text} {result}".strip() if result else fallback_text

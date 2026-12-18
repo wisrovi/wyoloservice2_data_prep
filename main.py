@@ -14,7 +14,7 @@ for p in (CURRENT_DIR, SRC_DIR):
 
 from pipelines import data_prep_pipeline
 
-VERSION = "0.3.2"
+VERSION = "0.6.0"
 SUPPORTED_TASKS = ["detect", "segment", "classify", "pose", "obb"]
 
 
@@ -42,6 +42,29 @@ def parse_arguments(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="Vision task domain ('detect', 'segment', 'classify', 'pose', 'obb')",
     )
     parser.add_argument(
+        "--eda",
+        action="store_true",
+        help="Generate corporate EDA report (eda.docx, eda.pdf, eda.html, eda.json)",
+    )
+    parser.add_argument(
+        "--report-dir",
+        type=str,
+        default="./report",
+        help="Output directory for generated EDA artifacts",
+    )
+    parser.add_argument(
+        "--no-llm",
+        action="store_true",
+        help="Disable Ollama VLM/LLM chart explanations and use deterministic fallbacks",
+    )
+    parser.add_argument(
+        "--lang",
+        type=str,
+        default="es",
+        choices=["es", "en"],
+        help="Corporate EDA report language ('es' or 'en')",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"wyoloservice2_data_prep {VERSION}",
@@ -49,17 +72,34 @@ def parse_arguments(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def run_pipeline(dataset_path: str, task: str = "detect") -> Dict[str, Any]:
-    """Execute dataset preparation and validation pipeline.
+def run_pipeline(
+    dataset_path: str,
+    task: str = "detect",
+    enable_eda: bool = False,
+    report_dir: str = "./report",
+    enable_llm: bool = True,
+    language: str = "es",
+) -> Dict[str, Any]:
+    """Execute dataset preparation, validation, and optional corporate EDA pipeline.
 
     Args:
         dataset_path (str): Filesystem path to dataset.
         task (str): Vision task string.
+        enable_eda (bool): Whether to generate corporate EDA report files.
+        report_dir (str): Output directory for EDA artifacts.
+        enable_llm (bool): Whether to query Ollama for chart insights.
 
     Returns:
         Dict[str, Any]: Execution state dictionary.
     """
-    payload = {"dataset_path": dataset_path, "task_type": task}
+    payload = {
+        "dataset_path": dataset_path,
+        "task_type": task,
+        "enable_eda": enable_eda,
+        "report_dir": report_dir,
+        "enable_llm": enable_llm,
+        "language": language,
+    }
     return data_prep_pipeline.run(payload)
 
 
@@ -71,7 +111,14 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     """
     args = parse_arguments(argv)
     if args.dataset:
-        res = run_pipeline(args.dataset, args.task)
+        res = run_pipeline(
+            args.dataset,
+            args.task,
+            enable_eda=args.eda,
+            report_dir=args.report_dir,
+            enable_llm=not args.no_llm,
+            language=args.lang,
+        )
         print(f"Validation Result: {res}")
     else:
         print(f"WYOLO Service 2 Data Prep ({VERSION}) Ready.")

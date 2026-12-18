@@ -33,6 +33,16 @@ def create_corporate_document(template_docx_path: Optional[str] = None) -> Docum
     """Initialize an A4 Word document, preserving corporate template backgrounds when provided."""
     if template_docx_path and os.path.isfile(template_docx_path):
         doc = Document(template_docx_path)
+        for sec in doc.sections:
+            for tag_name in ("pgMar", "pgSz"):
+                el = sec._sectPr.find(qn(f"w:{tag_name}"))
+                if el is not None:
+                    for attr_k, attr_v in list(el.attrib.items()):
+                        try:
+                            if "." in str(attr_v):
+                                el.set(attr_k, str(int(round(float(attr_v)))))
+                        except ValueError:
+                            pass
         body = doc._body._body
         for child in list(body):
             if not child.tag.endswith("}sectPr"):
